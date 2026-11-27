@@ -191,6 +191,22 @@ select:focus-visible {
     outline-offset: 2px;
 }
 
+/* Повідомлення про помилку під полем (порожнє — не займає місця) */
+.field-error {
+    margin: -8px 0 12px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--color-error);
+}
+
+.field-error:empty {
+    display: none;
+}
+
+input:user-invalid {
+    border-color: var(--color-error);
+}
+
 /* --- Сітка карток (Grid): мобільний — 1 колонка --- */
 .cards {
     display: grid;
@@ -244,6 +260,22 @@ select:focus-visible {
     font-weight: 800;
     line-height: 1.2;
     color: var(--color-primary);
+}
+
+/* Рядок із бейджем і вибором пріоритету в картці */
+.card__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.priority-select {
+    width: auto;
+    margin: 0;
+    padding: 2px 6px;
+    font-size: var(--fs-sm);
+    border-radius: 6px;
 }
 
 /* Бейдж пріоритету: колір фону й тексту змінюється через data-priority */

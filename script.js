@@ -1,7 +1,8 @@
 // ============================================================================
-// Список бажань (wishlist-app) — практикуми 6–7: основи JavaScript, робота з DOM
+// Список бажань (wishlist-app) — практикуми 6–8: JavaScript, DOM, події та форма
 // Практикум 6: дані, цикли, умови, функції (результат — у консоль).
 // Практикум 7: вивід списку на сторінку через createElement/append.
+// Практикум 8: форма додавання бажання, валідація, зміна пріоритету (делегування).
 // ============================================================================
 
 // Перевірка підключення файлу до сторінки
@@ -73,6 +74,12 @@ document.querySelectorAll('#wishlist .card--example').forEach(example => example
 // Форматує число як ціну: 3499 → «3 499 грн»
 const formatPrice = price => `${price.toLocaleString('uk-UA')} грн`;
 
+// Можливі пріоритети (порядок = порядок у випадних списках)
+const PRIORITIES = ['високий', 'середній', 'низький'];
+
+// Текст бейджа: «високий» → «Високий пріоритет»
+const priorityLabel = priority => `${priority[0].toUpperCase()}${priority.slice(1)} пріоритет`;
+
 // Створює DOM-вузол однієї картки бажання (article > h3 + p + p.badge),
 // заповнює його даними, ставить атрибути data-* і умовні класи.
 function createWishCard(item) {
@@ -95,11 +102,27 @@ function createWishCard(item) {
     price.classList.add('card__price');
     price.textContent = formatPrice(item.price);
 
-    const badge = document.createElement('p');
+    const badge = document.createElement('span');
     badge.classList.add('badge');
-    badge.textContent = `${item.priority[0].toUpperCase()}${item.priority.slice(1)} пріоритет`;
+    badge.textContent = priorityLabel(item.priority);
 
-    card.append(title, price, badge);
+    // Вибір пріоритету прямо в картці (подію change обробляємо делегуванням, див. нижче)
+    const select = document.createElement('select');
+    select.classList.add('priority-select');
+    select.setAttribute('aria-label', `Змінити пріоритет: ${item.title}`);
+    PRIORITIES.forEach(priority => {
+        const option = document.createElement('option');
+        option.value = priority;
+        option.textContent = priority;
+        select.append(option);
+    });
+    select.value = item.priority;
+
+    const footer = document.createElement('div');
+    footer.classList.add('card__footer');
+    footer.append(badge, select);
+
+    card.append(title, price, footer);
     return card;
 }
 
@@ -120,3 +143,82 @@ function updateTotal(items) {
 
 // Перший рендер при завантаженні сторінки
 renderWishlist(wishlist);
+
+// ============================================================================
+// Практикум 8: обробка подій, форма, валідація
+// ============================================================================
+
+// --- Елементи форми ---
+const form = document.querySelector('#wish-form');
+const nameInput = document.querySelector('#wish-name');
+const priceInput = document.querySelector('#wish-price');
+const prioritySelect = document.querySelector('#wish-priority');
+const nameError = document.querySelector('#name-error');
+const priceError = document.querySelector('#price-error');
+
+// Наступний вільний id для нового бажання
+const getNextId = items => Math.max(0, ...items.map(item => item.id)) + 1;
+
+// Додаткова валідація (понад required/min): подія input на полі «Ціна».
+// Від'ємне значення → власне повідомлення через setCustomValidity();
+// порожній рядок повертає поле в коректний стан.
+priceInput.addEventListener('input', () => {
+    if (priceInput.value !== '' && Number(priceInput.value) < 0) {
+        priceInput.setCustomValidity('Ціна не може бути від\u2019ємною');
+    } else {
+        priceInput.setCustomValidity('');
+    }
+    // Текст помилки також показуємо поруч із полем
+    priceError.textContent = priceInput.validity.customError ? priceInput.validationMessage : '';
+});
+
+// Під час введення назви знімаємо повідомлення про помилку
+nameInput.addEventListener('input', () => {
+    nameInput.setCustomValidity('');
+    nameError.textContent = '';
+});
+
+// Обробник submit: без перезавантаження сторінки читає поля, перевіряє їх,
+// формує новий об'єкт, додає його в масив (push) і перемальовує список.
+form.addEventListener('submit', event => {
+    event.preventDefault();                    // скасовуємо перезавантаження сторінки
+
+    const title = nameInput.value.trim();
+    const price = Number(priceInput.value);
+    const priority = prioritySelect.value;
+
+    // required не помічає назву з самих пробілів — перевіряємо вручну
+    if (title === '') {
+        nameInput.setCustomValidity('Вкажіть назву бажання');
+        nameError.textContent = nameInput.validationMessage;
+        nameInput.reportValidity();
+        return;
+    }
+    if (Number.isNaN(price) || price < 0) {
+        return;                                // повідомлення вже показане обробником input
+    }
+
+    wishlist.push({ id: getNextId(wishlist), title, price, priority, bought: false });
+    renderWishlist(wishlist);                  // повторний виклик рендеру з практикуму 7
+
+    form.reset();                              // очищення форми після успішного додавання
+    nameInput.focus();
+});
+
+// Друга подія варіанта — change на select пріоритету вже доданої картки.
+// Делегування: один обробник на контейнер #wishlist замість окремого на кожну
+// картку (картки створюються динамічно). Список не перемальовується повністю —
+// змінюємо лише data-priority (CSS перефарбовує картку й бейдж), клас і текст бейджа.
+listContainer.addEventListener('change', event => {
+    const select = event.target.closest('.priority-select');
+    if (!select) return;                       // змінилося щось інше
+
+    const card = select.closest('.card');
+    const item = wishlist.find(wish => wish.id === Number(card.dataset.id));
+    if (!item) return;
+
+    item.priority = select.value;              // оновлюємо дані
+    card.dataset.priority = item.priority;     // → змінюється колір картки
+    card.classList.toggle('priority-high', item.priority === 'високий');
+    card.querySelector('.badge').textContent = priorityLabel(item.priority);
+});

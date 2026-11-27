@@ -1,0 +1,10 @@
+# Службові файли редактора та ОС
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Залежності та тимчасові файли
+node_modules/
+*.log

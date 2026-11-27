@@ -1,11 +1,17 @@
 /* ==========================================================================
-   Список бажань (wishlist-app) — практикум 3: базові стилі та box model
+   Список бажань (wishlist-app) — практикуми 3–4: стилі, box model, адаптивність
    Палітра: м'яка тепла — кремовий фон, рожевий і золотистий акценти
    ========================================================================== */
 
 /* --- Reset: border-box для всіх елементів і псевдоелементів --- */
 *, *::before, *::after {
     box-sizing: border-box;
+}
+
+/* --- Зображення не виходять за межі контейнера --- */
+img {
+    max-width: 100%;
+    height: auto;
 }
 
 /* --- Базова типографіка --- */
@@ -20,6 +26,10 @@ body {
 
 /* --- Header --- */
 header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
     padding: 24px;
     background: linear-gradient(135deg, #8a1f4b, #c2255c);
     border-bottom: 4px solid #e0a526;
@@ -32,11 +42,18 @@ header h1 {
     line-height: 1.2;
 }
 
-/* --- Main і section: центрована колонка --- */
-main {
+/* --- Каркас сторінки (Grid): мобільний — один стовпчик, aside під main --- */
+.layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
     max-width: 800px;
     margin: 0 auto;
     padding: 24px 16px;
+}
+
+main {
+    min-width: 0; /* дозволяє Grid-колонці стискатися, не розпираючи сторінку */
 }
 
 section {
@@ -48,7 +65,13 @@ section h2 {
     font-size: 1.5rem;
 }
 
-/* --- Форма --- */
+/* --- Форма (Flexbox): мобільний — стовпчик --- */
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
 label {
     display: block;
     margin-bottom: 6px;
@@ -77,10 +100,16 @@ button {
     cursor: pointer;
 }
 
+/* --- Сітка карток (Grid): мобільний — 1 колонка --- */
+.cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
 /* --- Картки бажань (article) --- */
 .card {
     padding: 14px;
-    margin-bottom: 12px;
     background-color: #ffffff;
     border: 1px solid #e3d3c2;
     border-radius: 10px;
@@ -106,12 +135,11 @@ button {
 
 /* --- Aside «Підсумкова сума» --- */
 aside {
-    max-width: 800px;
-    margin: 0 auto 24px;
     padding: 16px;
     background-color: #fff0c9;
     border: 1px solid #e0a526;
     border-left: 4px solid #e0a526;
+    border-radius: 0 10px 10px 0;
 }
 
 aside h2 {
@@ -136,4 +164,52 @@ footer {
 
 footer p {
     margin: 0;
+}
+
+/* ==========================================================================
+   Планшет (≥ 600px): картки — 2 колонки, поля форми — у ряд
+   ========================================================================== */
+@media (min-width: 600px) {
+    .cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    form {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 12px 16px;
+    }
+
+    form > div {
+        flex: 1 1 160px;
+    }
+
+    form > button {
+        margin-bottom: 14px;
+    }
+}
+
+/* ==========================================================================
+   Десктоп (≥ 1024px): картки — 3 колонки, main і aside поруч (3fr 1fr)
+   ========================================================================== */
+@media (min-width: 1024px) {
+    .layout {
+        grid-template-columns: 3fr 1fr;
+        align-items: start;
+        max-width: 1200px;
+        padding: 32px 24px;
+        gap: 32px;
+    }
+
+    .cards {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+
+    /* aside «Сума» закріплений поруч зі списком під час прокрутки */
+    aside {
+        position: sticky;
+        top: 16px;
+    }
 }

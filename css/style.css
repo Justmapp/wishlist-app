@@ -1,1 +1,139 @@
-/* Список бажань (wishlist-app) — стилі підключаються з практикуму 3 */
+/* ==========================================================================
+   Список бажань (wishlist-app) — практикум 3: базові стилі та box model
+   Палітра: м'яка тепла — кремовий фон, рожевий і золотистий акценти
+   ========================================================================== */
+
+/* --- Reset: border-box для всіх елементів і псевдоелементів --- */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+/* --- Базова типографіка --- */
+body {
+    margin: 0;
+    font-family: system-ui, "Segoe UI", Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #3a2a24;
+    background-color: #fff8ee;
+}
+
+/* --- Header --- */
+header {
+    padding: 24px;
+    background: linear-gradient(135deg, #8a1f4b, #c2255c);
+    border-bottom: 4px solid #e0a526;
+    color: #ffffff;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 2.25rem;
+    line-height: 1.2;
+}
+
+/* --- Main і section: центрована колонка --- */
+main {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 24px 16px;
+}
+
+section {
+    margin-bottom: 32px;
+}
+
+section h2 {
+    margin: 0 0 16px;
+    font-size: 1.5rem;
+}
+
+/* --- Форма --- */
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    font: inherit;
+    border: 1px solid #b8a99c;
+    border-radius: 6px;
+    background-color: #ffffff;
+}
+
+button {
+    padding: 10px 24px;
+    font: inherit;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: #c2255c;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* --- Картки бажань (article) --- */
+.card {
+    padding: 14px;
+    margin-bottom: 12px;
+    background-color: #ffffff;
+    border: 1px solid #e3d3c2;
+    border-radius: 10px;
+}
+
+.card h3 {
+    margin: 0 0 6px;
+    font-size: 1.125rem;
+}
+
+.card p {
+    margin: 0;
+}
+
+/* Модифікатор «куплено»: зменшена прозорість і закреслена назва */
+.card--bought {
+    opacity: 0.6;
+}
+
+.card--bought h3 {
+    text-decoration: line-through;
+}
+
+/* --- Aside «Підсумкова сума» --- */
+aside {
+    max-width: 800px;
+    margin: 0 auto 24px;
+    padding: 16px;
+    background-color: #fff0c9;
+    border: 1px solid #e0a526;
+    border-left: 4px solid #e0a526;
+}
+
+aside h2 {
+    margin: 0 0 8px;
+    font-size: 1.125rem;
+}
+
+#total-price {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+/* --- Footer --- */
+footer {
+    padding: 16px;
+    font-size: 0.875rem;
+    text-align: center;
+    color: #6b5a52;
+    border-top: 1px solid #e3d3c2;
+}
+
+footer p {
+    margin: 0;
+}

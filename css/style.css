@@ -54,6 +54,11 @@
     --space-4: 32px;
 }
 
+/* Vue: ховаємо шаблон з фігурними дужками, поки застосунок не змонтовано */
+[v-cloak] {
+    display: none;
+}
+
 /* --- Reset: border-box для всіх елементів і псевдоелементів --- */
 *, *::before, *::after {
     box-sizing: border-box;
@@ -332,6 +337,23 @@ input:user-invalid {
     border-radius: 6px;
 }
 
+/* Чекбокс «Придбано» в картці (компонент WishItem) */
+.card__bought {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 0;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.card__bought input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--color-primary);
+}
+
 /* Бейдж пріоритету: колір фону й тексту змінюється через data-priority */
 .badge {
     display: inline-block;
@@ -363,6 +385,11 @@ input:user-invalid {
 
 .card--bought .card__price {
     color: #3d081c;
+}
+
+.card--bought .card__bought,
+.card--bought .priority-select {
+    color: #140d0a;
 }
 
 .card--bought .badge {

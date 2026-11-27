@@ -5,7 +5,8 @@
 // index.html, що й раніше), а глобальна збірка з CDN працює без Babel/JSX і
 // без Node.js, тому підхід простіший і швидший для навчального проєкту, ніж React.
 //
-// Практикум 11: бажання зберігаються між перезавантаженнями (див. storage.js).
+// Практикум 11: бажання зберігаються між перезавантаженнями — спочатку в localStorage,
+// потім в IndexedDB (див. storage.js).
 //
 // Історія файлу: практикуми 6–9 (дані, ручний рендер через DOM, форма,
 // fetch) працювали на чистому JavaScript — їхня логіка тепер перенесена в
@@ -161,46 +162,68 @@ createApp({
     methods: {
         formatPrice,
 
-        // Відновлює список із localStorage. Якщо ключа ще немає (перший запуск) —
-        // показує початковий список і одразу зберігає його.
-        restoreFromStorage() {
-            if (localStorage.getItem(LS_KEY) === null) {
+        // Відновлює список з IndexedDB. Під час першого запуску виконується одноразова
+        // міграція (localStorage → IndexedDB). Якщо базу відкрити не вдалося (наприклад,
+        // у деяких режимах приватного перегляду) — показуємо повідомлення й працюємо в пам'яті.
+        async restoreFromStorage() {
+            try {
+                await migrateFromLocalStorage(DEFAULT_WISHES);
+                const stored = await getAllItems();
+                this.items = stored.map(normalizeWish).sort((a, b) => a.id - b.id);
+            } catch (error) {
+                this.reportStorageError(error);
                 this.items = DEFAULT_WISHES.map(wish => ({ ...wish }));
-                this.persist();
-            } else {
-                this.items = loadFromLocalStorage().map(normalizeWish);
             }
         },
 
-        // Зберігає власні бажання в localStorage (викликається після кожної зміни стану).
+        // Показує користувачу зрозуміле повідомлення про збій сховища, а застосунок
+        // продовжує працювати з даними в пам'яті.
+        reportStorageError(error) {
+            console.error('Помилка IndexedDB:', error);
+            this.storageError = 'Локальне сховище недоступне (можливо, увімкнено приватний режим): зміни не збережуться після закриття сторінки.';
+        },
+
+        // Записує бажання в IndexedDB (put: додає новий або оновлює наявний запис).
         // Записи з API (fromServer) не зберігаємо — вони щоразу завантажуються заново.
-        persist() {
-            saveToLocalStorage(this.items.filter(item => !item.fromServer));
+        async saveItem(item) {
+            if (item.fromServer || this.storageError) return;
+            try {
+                await updateItem({ ...item });   // {...} — звичайна копія реактивного об'єкта (структурне клонування)
+            } catch (error) {
+                this.reportStorageError(error);
+            }
         },
 
         // Подія toggle(id) від дочірнього WishItem: перемикає «придбано».
         // Vue сам відстежує зміну й перемальовує лише потрібну картку.
-        togglePurchased(id) {
+        async togglePurchased(id) {
             const item = this.items.find(wish => wish.id === id);
             if (item) {
                 item.purchased = !item.purchased;
-                this.persist();
+                await this.saveItem(item);       // put з оновленим полем purchased
             }
         },
 
         // Подія change-priority(id, значення) від WishItem
-        changePriority(id, priority) {
+        async changePriority(id, priority) {
             const item = this.items.find(wish => wish.id === id);
             if (item) {
                 item.priority = priority;
-                this.persist();
+                await this.saveItem(item);
             }
         },
 
         // Подія remove(id): видаляє бажання зі списку й зі сховища
-        removeWish(id) {
+        async removeWish(id) {
+            const removed = this.items.find(wish => wish.id === id);
             this.items = this.items.filter(wish => wish.id !== id);
-            this.persist();
+            if (removed && !removed.fromServer && !this.storageError) {
+                try {
+                    await deleteItem(id);        // delete у транзакції readwrite
+                } catch (error) {
+                    this.reportStorageError(error);
+                }
+            }
         },
 
         // Додаткова валідація ціни (практикум 8): від'ємне значення → власне повідомлення
@@ -215,7 +238,7 @@ createApp({
         },
 
         // Додавання нового бажання з форми (submit без перезавантаження — @submit.prevent)
-        addWish() {
+        async addWish() {
             const title = this.form.title.trim();
             const price = Number(this.form.price);
 
@@ -229,13 +252,12 @@ createApp({
             const ownIds = this.items.filter(item => !item.fromServer).map(item => item.id);
             const id = Math.max(0, ...ownIds) + 1;
 
-            this.items.push({
-                id, title, price, url: this.form.url, purchased: false, priority: this.form.priority
-            });
-            this.persist();
+            const wish = { id, title, price, url: this.form.url, purchased: false, priority: this.form.priority };
+            this.items.push(wish);
             this.form = { title: '', price: '', url: '', priority: 'середній' };   // очищення форми
             this.titleError = '';
             this.priceError = '';
+            await this.saveItem(wish);
         },
 
         // Завантаження бажань із API (практикум 9): fetch + async/await, перевірка
@@ -267,8 +289,8 @@ createApp({
     },
 
     // При відкритті сторінки: спочатку відновлюємо збережений список, потім — свіжі дані з API
-    mounted() {
-        this.restoreFromStorage();
+    async mounted() {
+        await this.restoreFromStorage();   // спочатку власні дані, щоб loadData їх не затер
         this.loadData();
     }
 }).mount('#app');

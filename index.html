@@ -33,7 +33,7 @@
                             <option value="низький">Низький</option>
                         </select>
                     </div>
-                    <button type="submit">Додати</button>
+                    <button type="submit" class="btn-add">Додати</button>
                 </form>
             </section>
 
@@ -41,13 +41,15 @@
                 <h2>Мої бажання</h2>
                 <div class="cards" id="wishlist">
                     <!-- Статичні приклади карток: орієнтир структури (див. практикум 7) -->
-                    <article class="card card--example">
+                    <article class="card card--example" data-priority="високий">
                         <h3>Бездротові навушники</h3>
-                        <p>3 499 грн</p>
+                        <p class="card__price">3 499 грн</p>
+                        <p class="badge">Високий пріоритет</p>
                     </article>
-                    <article class="card card--example card--bought">
+                    <article class="card card--example card--bought" data-priority="низький">
                         <h3>Настільна гра «Каркасон»</h3>
-                        <p>1 250 грн</p>
+                        <p class="card__price">1 250 грн</p>
+                        <p class="badge">Низький пріоритет</p>
                     </article>
                 </div>
             </section>
@@ -56,6 +58,7 @@
         <aside>
             <h2>Підсумкова сума</h2>
             <p id="total-price">4 749 грн</p>
+            <p class="aside__note">Вартість усіх бажань у списку</p>
         </aside>
     </div>
 

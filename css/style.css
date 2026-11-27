@@ -354,6 +354,55 @@ input:user-invalid {
     accent-color: var(--color-primary);
 }
 
+/* Посилання на товар і кнопка «Видалити» в картці */
+.card__link {
+    display: inline-block;
+    margin: 0 0 10px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--color-primary);
+    overflow-wrap: anywhere;
+}
+
+.card__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.card__actions .card__bought {
+    margin: 0;
+}
+
+.btn-remove {
+    padding: 4px 10px;
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--color-error);
+    background: transparent;
+    border: 1px solid var(--color-error);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.btn-remove:hover {
+    color: #ffffff;
+    background-color: var(--color-error);
+}
+
+.btn-remove:focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+}
+
+.card--bought .btn-remove {
+    color: #5c0d07;
+    border-color: #5c0d07;
+}
+
 /* Бейдж пріоритету: колір фону й тексту змінюється через data-priority */
 .badge {
     display: inline-block;

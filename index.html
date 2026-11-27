@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="css/style.css">
     <!-- Vue 3 (глобальна збірка з CDN, без npm/Vite); defer зберігає порядок: спочатку Vue, потім script.js -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js" defer></script>
+    <script src="storage.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 <body>
@@ -34,6 +35,11 @@
                         <p class="field-error" id="price-error" role="alert">{{ priceError }}</p>
                     </div>
                     <div>
+                        <label for="wish-url">Посилання на товар</label>
+                        <input type="url" id="wish-url" name="url" v-model.trim="form.url" maxlength="300"
+                               placeholder="https://…" autocomplete="off">
+                    </div>
+                    <div>
                         <label for="wish-priority">Пріоритет</label>
                         <select id="wish-priority" name="priority" v-model="form.priority">
                             <option v-for="priority in priorities" :key="priority" :value="priority">
@@ -54,13 +60,15 @@
                     <p id="load-status" role="status">{{ loading ? 'Завантаження…' : '' }}</p>
                 </div>
                 <p id="load-error" class="load-error" role="alert" v-if="error">{{ error }}</p>
+                <p id="storage-error" class="load-error" role="alert" v-if="storageError">{{ storageError }}</p>
 
                 <!-- Список рендерить компонент WishItem (v-for + :key замість ручного DOM-коду) -->
                 <div class="cards" id="wishlist">
                     <wish-item v-for="wish in items" :key="wish.id"
                                :item-id="wish.id" :name="wish.title" :price="wish.price"
-                               :priority="wish.priority" :bought="wish.bought"
-                               @toggle="toggleBought" @change-priority="changePriority"></wish-item>
+                               :priority="wish.priority" :purchased="wish.purchased" :url="wish.url"
+                               @toggle="togglePurchased" @change-priority="changePriority"
+                               @remove="removeWish"></wish-item>
                 </div>
             </section>
         </main>

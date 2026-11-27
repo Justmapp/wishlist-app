@@ -1,9 +1,11 @@
 // ============================================================================
-// Список бажань (wishlist-app) — практикум 10: Vue 3 (компонентний підхід)
+// Список бажань (wishlist-app) — практикуми 10–11: Vue 3 і збереження даних
 //
 // ВИБІР ФРЕЙМВОРКА: Vue 3 — його шаблони пишуться звичайним HTML (той самий
 // index.html, що й раніше), а глобальна збірка з CDN працює без Babel/JSX і
 // без Node.js, тому підхід простіший і швидший для навчального проєкту, ніж React.
+//
+// Практикум 11: бажання зберігаються між перезавантаженнями (див. storage.js).
 //
 // Історія файлу: практикуми 6–9 (дані, ручний рендер через DOM, форма,
 // fetch) працювали на чистому JavaScript — їхня логіка тепер перенесена в
@@ -50,19 +52,44 @@ function todoToWish(todo) {
         title: todo.title,
         price: 100 + (todo.id * 137) % 1900,
         priority: PRIORITIES[todo.id % PRIORITIES.length],
-        bought: todo.completed,
+        url: '',
+        purchased: todo.completed,
         fromServer: true
+    };
+}
+
+// --- Модель даних (практикум 11): {id, title, price, url, purchased} + priority ---
+// Початковий список — показується при першому запуску, поки в сховищі нічого немає
+const DEFAULT_WISHES = [
+    { id: 1, title: 'Бездротові навушники', price: 3499, url: 'https://example.com/headphones', purchased: false, priority: 'високий' },
+    { id: 2, title: 'Настільна гра «Каркасон»', price: 1250, url: '', purchased: true, priority: 'середній' },
+    { id: 3, title: 'Рюкзак для подорожей', price: 2100, url: '', purchased: false, priority: 'середній' },
+    { id: 4, title: 'Електронна книга', price: 5200, url: 'https://example.com/ebook-reader', purchased: false, priority: 'високий' },
+    { id: 5, title: 'Набір фарб для акварелі', price: 640, url: '', purchased: false, priority: 'низький' },
+    { id: 6, title: 'Термочашка', price: 450, url: '', purchased: false, priority: 'низький' }
+];
+
+// Приводить будь-який збережений запис до актуальної моделі: старі записи
+// (з практикумів 6–10) мали поле bought, але не мали url.
+function normalizeWish(raw) {
+    return {
+        id: raw.id,
+        title: String(raw.title ?? ''),
+        price: Number(raw.price) || 0,
+        url: raw.url || '',
+        purchased: Boolean(raw.purchased ?? raw.bought),
+        priority: PRIORITIES.includes(raw.priority) ? raw.priority : 'середній'
     };
 }
 
 // ============================================================================
 // Компонент WishItem — одна картка бажання.
-// Props: name, price, priority (+ itemId, bought). Дані тільки читає з props
+// Props: name, price, priority (+ itemId, purchased, url). Дані тільки читає з props
 // і не звертається до глобальних змінних: про дії повідомляє батькові через $emit.
 // ============================================================================
 const WishItem = {
-    props: ['itemId', 'name', 'price', 'priority', 'bought'],
-    emits: ['toggle', 'change-priority'],
+    props: ['itemId', 'name', 'price', 'priority', 'purchased', 'url'],
+    emits: ['toggle', 'change-priority', 'remove'],
     data() {
         return { priorities: PRIORITIES };
     },
@@ -77,10 +104,11 @@ const WishItem = {
     },
     template: `
         <article class="card"
-                 :class="{ 'card--bought': bought, 'priority-high': priority === 'високий' }"
+                 :class="{ 'card--bought': purchased, 'priority-high': priority === 'високий' }"
                  :data-id="itemId" :data-priority="priority">
             <h3>{{ name }}</h3>
             <p class="card__price">{{ formattedPrice }}</p>
+            <a v-if="url" class="card__link" :href="url" target="_blank" rel="noopener noreferrer">Відкрити в магазині</a>
             <div class="card__footer">
                 <span class="badge">{{ priorityText }}</span>
                 <select class="priority-select" :value="priority"
@@ -89,10 +117,14 @@ const WishItem = {
                     <option v-for="p in priorities" :key="p" :value="p">{{ p }}</option>
                 </select>
             </div>
-            <label class="card__bought">
-                <input type="checkbox" :checked="bought" @change="$emit('toggle', itemId)">
-                Придбано
-            </label>
+            <div class="card__actions">
+                <label class="card__bought">
+                    <input type="checkbox" :checked="purchased" @change="$emit('toggle', itemId)">
+                    Придбано
+                </label>
+                <button type="button" class="btn-remove" :aria-label="'Видалити: ' + name"
+                        @click="$emit('remove', itemId)">Видалити</button>
+            </div>
         </article>`
 };
 
@@ -105,20 +137,14 @@ createApp({
     // Масив бажань (практикум 6) тепер у реактивному стані data(), а не в зовнішній змінній
     data() {
         return {
-            items: [
-                { id: 1, title: 'Бездротові навушники', price: 3499, priority: 'високий', bought: false },
-                { id: 2, title: 'Настільна гра «Каркасон»', price: 1250, priority: 'середній', bought: true },
-                { id: 3, title: 'Рюкзак для подорожей', price: 2100, priority: 'середній', bought: false },
-                { id: 4, title: 'Електронна книга', price: 5200, priority: 'високий', bought: false },
-                { id: 5, title: 'Набір фарб для акварелі', price: 640, priority: 'низький', bought: false },
-                { id: 6, title: 'Термочашка', price: 450, priority: 'низький', bought: false }
-            ],
+            items: [],                     // заповнюється зі сховища в mounted()
             priorities: PRIORITIES,
-            form: { title: '', price: '', priority: 'середній' },
+            form: { title: '', price: '', url: '', priority: 'середній' },
             titleError: '',
             priceError: '',
             loading: false,
-            error: ''
+            error: '',
+            storageError: ''
         };
     },
 
@@ -128,24 +154,53 @@ createApp({
             return calcTotalPrice(this.items);
         },
         remaining() {
-            return calcTotalPrice(this.items.filter(item => !item.bought));
+            return calcTotalPrice(this.items.filter(item => !item.purchased));
         }
     },
 
     methods: {
         formatPrice,
 
+        // Відновлює список із localStorage. Якщо ключа ще немає (перший запуск) —
+        // показує початковий список і одразу зберігає його.
+        restoreFromStorage() {
+            if (localStorage.getItem(LS_KEY) === null) {
+                this.items = DEFAULT_WISHES.map(wish => ({ ...wish }));
+                this.persist();
+            } else {
+                this.items = loadFromLocalStorage().map(normalizeWish);
+            }
+        },
+
+        // Зберігає власні бажання в localStorage (викликається після кожної зміни стану).
+        // Записи з API (fromServer) не зберігаємо — вони щоразу завантажуються заново.
+        persist() {
+            saveToLocalStorage(this.items.filter(item => !item.fromServer));
+        },
+
         // Подія toggle(id) від дочірнього WishItem: перемикає «придбано».
         // Vue сам відстежує зміну й перемальовує лише потрібну картку.
-        toggleBought(id) {
+        togglePurchased(id) {
             const item = this.items.find(wish => wish.id === id);
-            if (item) item.bought = !item.bought;
+            if (item) {
+                item.purchased = !item.purchased;
+                this.persist();
+            }
         },
 
         // Подія change-priority(id, значення) від WishItem
         changePriority(id, priority) {
             const item = this.items.find(wish => wish.id === id);
-            if (item) item.priority = priority;
+            if (item) {
+                item.priority = priority;
+                this.persist();
+            }
+        },
+
+        // Подія remove(id): видаляє бажання зі списку й зі сховища
+        removeWish(id) {
+            this.items = this.items.filter(wish => wish.id !== id);
+            this.persist();
         },
 
         // Додаткова валідація ціни (практикум 8): від'ємне значення → власне повідомлення
@@ -174,8 +229,11 @@ createApp({
             const ownIds = this.items.filter(item => !item.fromServer).map(item => item.id);
             const id = Math.max(0, ...ownIds) + 1;
 
-            this.items.push({ id, title, price, priority: this.form.priority, bought: false });
-            this.form = { title: '', price: '', priority: 'середній' };   // очищення форми
+            this.items.push({
+                id, title, price, url: this.form.url, purchased: false, priority: this.form.priority
+            });
+            this.persist();
+            this.form = { title: '', price: '', url: '', priority: 'середній' };   // очищення форми
             this.titleError = '';
             this.priceError = '';
         },
@@ -208,8 +266,9 @@ createApp({
         }
     },
 
-    // Перше завантаження при відкритті сторінки
+    // При відкритті сторінки: спочатку відновлюємо збережений список, потім — свіжі дані з API
     mounted() {
+        this.restoreFromStorage();
         this.loadData();
     }
 }).mount('#app');

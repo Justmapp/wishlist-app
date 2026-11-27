@@ -1,8 +1,9 @@
 // ============================================================================
-// Список бажань (wishlist-app) — практикуми 6–8: JavaScript, DOM, події та форма
+// Список бажань (wishlist-app) — практикуми 6–9: JavaScript, DOM, форма, fetch
 // Практикум 6: дані, цикли, умови, функції (результат — у консоль).
 // Практикум 7: вивід списку на сторінку через createElement/append.
 // Практикум 8: форма додавання бажання, валідація, зміна пріоритету (делегування).
+// Практикум 9: завантаження даних із публічного API через fetch + async/await.
 // ============================================================================
 
 // Перевірка підключення файлу до сторінки
@@ -157,7 +158,9 @@ const nameError = document.querySelector('#name-error');
 const priceError = document.querySelector('#price-error');
 
 // Наступний вільний id для нового бажання
-const getNextId = items => Math.max(0, ...items.map(item => item.id)) + 1;
+// (враховуються лише власні бажання — id із сервера в іншому діапазоні)
+const getNextId = items =>
+    Math.max(0, ...items.filter(item => !item.fromServer).map(item => item.id)) + 1;
 
 // Додаткова валідація (понад required/min): подія input на полі «Ціна».
 // Від'ємне значення → власне повідомлення через setCustomValidity();
@@ -222,3 +225,80 @@ listContainer.addEventListener('change', event => {
     card.classList.toggle('priority-high', item.priority === 'високий');
     card.querySelector('.badge').textContent = priorityLabel(item.priority);
 });
+
+// ============================================================================
+// Практикум 9: клієнт для API (Fetch API, async/await, обробка помилок)
+// ============================================================================
+
+// Ендпоінт винесено в константу. JSONPlaceholder (https://jsonplaceholder.typicode.com)
+// — безкоштовний API без ключа; тут використовуємо як мок: title — назва бажаного,
+// completed — «вже придбано».
+const API_URL = 'https://jsonplaceholder.typicode.com/todos?userId=2';
+const SERVER_ID_OFFSET = 1000;                 // id із сервера не перетинаються з власними
+
+const refreshButton = document.querySelector('#refresh-btn');
+const loadStatus = document.querySelector('#load-status');
+const loadError = document.querySelector('#load-error');
+
+// Вмикає/вимикає ознаку завантаження: текст «Завантаження…» і заблокована кнопка
+function setLoading(isLoading) {
+    refreshButton.disabled = isLoading;
+    loadStatus.textContent = isLoading ? 'Завантаження…' : '';
+}
+
+// Показує зрозуміле користувачу повідомлення про помилку (порожній текст — ховає блок)
+function showError(message) {
+    loadError.textContent = message;
+    loadError.hidden = message === '';
+}
+
+// Перетворює запис API ({id, title, completed}) на об'єкт бажання нашого застосунку.
+// API не має ціни й пріоритету, тому для демонстрації вони детерміновано
+// обчислюються з id (щоб після кожного оновлення були однаковими).
+function todoToWish(todo) {
+    return {
+        id: SERVER_ID_OFFSET + todo.id,
+        title: todo.title,
+        price: 100 + (todo.id * 137) % 1900,
+        priority: PRIORITIES[todo.id % PRIORITIES.length],
+        bought: todo.completed,
+        fromServer: true
+    };
+}
+
+// Асинхронно завантажує список бажань із API (JSONPlaceholder, /todos?userId=2),
+// перевіряє статус відповіді, розбирає JSON і викликає renderWishlist (практикум 7).
+// Власні бажання користувача лишаються, попередні серверні — замінюються новими.
+async function loadData() {
+    setLoading(true);                          // стан завантаження — ДО запиту
+    showError('');
+    try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {                    // fetch не вважає 404/500 помилкою — перевіряємо вручну
+            throw new Error(`Сервер відповів кодом ${response.status}`);
+        }
+        const todos = await response.json();
+        if (!Array.isArray(todos)) {
+            throw new Error('Неочікувана структура відповіді');
+        }
+
+        const ownWishes = wishlist.filter(wish => !wish.fromServer);
+        wishlist.splice(0, wishlist.length, ...ownWishes, ...todos.map(todoToWish));
+        renderWishlist(wishlist);
+    } catch (error) {
+        // Мережевий збій (offline, CORS) — fetch відхиляє Promise з TypeError
+        const message = error.name === 'TypeError'
+            ? 'Список бажань недоступний офлайн'
+            : 'Не вдалося завантажити список бажань. Спробуйте пізніше.';
+        showError(message);                    // повідомлення для користувача
+        console.error(error);                  // технічні деталі — для розробника
+    } finally {
+        setLoading(false);                     // вимикаємо індикатор і за успіху, і за помилки
+    }
+}
+
+// Кнопка «Оновити з сервера» повторює запит без перезавантаження сторінки
+refreshButton.addEventListener('click', loadData);
+
+// Перше завантаження при відкритті сторінки
+loadData();

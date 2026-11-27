@@ -207,6 +207,60 @@ input:user-invalid {
     border-color: var(--color-error);
 }
 
+/* --- Панель над списком: кнопка «Оновити» і стан завантаження --- */
+.list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.list-toolbar p {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--color-text-muted);
+}
+
+.btn-secondary {
+    padding: 8px 18px;
+    min-height: 44px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-primary);
+    background-color: var(--color-surface);
+    border: 2px solid var(--color-primary);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background-color: var(--prio-high-bg);
+    color: var(--color-primary-dark);
+}
+
+.btn-secondary:disabled {
+    cursor: progress;
+    opacity: 0.7;
+}
+
+.btn-secondary:focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+}
+
+/* Повідомлення про помилку завантаження (показується, коли немає атрибута hidden) */
+.load-error {
+    margin: 0 0 var(--space-2);
+    padding: 12px var(--space-2);
+    font-weight: 600;
+    color: #8a1c12;
+    background-color: #fdecea;
+    border-left: 4px solid var(--color-error);
+    border-radius: 0 6px 6px 0;
+}
+
 /* --- Сітка карток (Grid): мобільний — 1 колонка --- */
 .cards {
     display: grid;

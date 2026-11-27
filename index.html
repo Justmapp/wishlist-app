@@ -42,6 +42,11 @@
 
             <section id="wishlist-section">
                 <h2>Мої бажання</h2>
+                <div class="list-toolbar">
+                    <button type="button" id="refresh-btn" class="btn-secondary">Оновити з сервера</button>
+                    <p id="load-status" role="status"></p>
+                </div>
+                <p id="load-error" class="load-error" role="alert" hidden></p>
                 <div class="cards" id="wishlist">
                     <!-- Статичні приклади карток: орієнтир структури (див. практикум 7) -->
                     <article class="card card--example" data-priority="високий">

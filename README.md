@@ -13,8 +13,7 @@ wishlist-app/
 ├── index.html
 ├── css/
 │   └── style.css
-├── js/
-│   └── app.js
+├── script.js
 ├── assets/
 │   └── img/
 ├── .gitignore

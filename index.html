@@ -66,9 +66,9 @@
                 <div class="cards" id="wishlist">
                     <wish-item v-for="wish in items" :key="wish.id"
                                :item-id="wish.id" :name="wish.title" :price="wish.price"
-                               :priority="wish.priority" :purchased="wish.purchased" :url="wish.url"
+                               :priority="wish.priority" :purchased="wish.purchased" :url="wish.url" :saved="wish.saved"
                                @toggle="togglePurchased" @change-priority="changePriority"
-                               @remove="removeWish"></wish-item>
+                               @remove="removeWish" @add-savings="addSavings"></wish-item>
                 </div>
             </section>
         </main>
@@ -78,6 +78,12 @@
             <p id="total-price">{{ formatPrice(total) }}</p>
             <p class="aside__note">Вартість усіх бажань у списку ({{ items.length }})</p>
             <p class="aside__note">Ще не придбано: <strong>{{ formatPrice(remaining) }}</strong></p>
+            <div class="progress progress--aside" role="progressbar" aria-label="Загальний прогрес накопичення"
+                 aria-valuemin="0" aria-valuemax="100" :aria-valuenow="overallPercent">
+                <div class="progress__fill" :class="{ 'progress__fill--done': overallPercent >= 100 }"
+                     :style="{ width: overallPercent + '%' }"></div>
+            </div>
+            <p class="aside__note">Накопичено {{ formatPrice(savedTotal) }} ({{ overallPercent }}%)</p>
         </aside>
     </div>
 

@@ -15,6 +15,7 @@ wishlist-app/
 ├── css/
 │   └── style.css
 ├── script.js
+├── storage.js
 ├── assets/
 │   └── img/
 ├── .gitignore
@@ -26,7 +27,7 @@ wishlist-app/
 Відкрийте `index.html` у браузері або через розширення Live Server у VS Code.
 Для практикуму 9–10 потрібен інтернет (JSONPlaceholder API і Vue 3 з CDN unpkg).
 
-## Практикуми (git-теги `praktykum-01` … `praktykum-10`)
+## Практикуми (git-теги `praktykum-01` … `praktykum-12`)
 
 | № | Тема |
 |---|---|
@@ -40,3 +41,5 @@ wishlist-app/
 | 8 | Події, форми, валідація |
 | 9 | Клієнт для API (fetch) |
 | 10 | Vue 3: компонент `WishItem` |
+| 11 | Локальні сховища: localStorage → IndexedDB (БД `WishlistDB`, сховище `wishes`) |
+| 12 | CSS-анімація: прогрес-бар «накопичено на купівлю» |

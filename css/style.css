@@ -403,6 +403,83 @@ input:user-invalid {
     border-color: #5c0d07;
 }
 
+/* ==========================================================================
+   Практикум 12 (варіант 7): прогрес-бар «накопичено на купівлю».
+   Ширина заповнення (.progress__fill) задається з даних: saved / price.
+   Плавність забезпечує transition: коли змінюється style.width (користувач
+   відклав суму), браузер сам анімує перехід між старою й новою шириною.
+   ========================================================================== */
+.progress {
+    height: 12px;
+    margin: 4px 0 6px;
+    overflow: hidden;
+    background-color: #eadfd2;
+    border: 1px solid var(--color-field-border);
+    border-radius: 999px;
+}
+
+.progress__fill {
+    height: 100%;
+    width: 0;
+    background-color: var(--color-primary);
+    border-radius: 999px;
+    transition: width 0.6s ease, background-color 0.4s ease;
+}
+
+/* Мета досягнута (100 %) — смуга стає зеленою */
+.progress__fill--done {
+    background-color: var(--prio-low);
+}
+
+.progress__label {
+    margin: 0 0 10px;
+    font-size: var(--fs-sm);
+    color: var(--color-text-muted);
+}
+
+/* Позначка «Мета досягнута!» кілька разів пульсує (скінченна анімація @keyframes) */
+.goal-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 8px;
+    font-weight: 700;
+    color: var(--prio-low-text);
+    background-color: var(--prio-low-bg);
+    border-radius: 10px;
+    animation: pulse 1.2s ease-in-out 3;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+}
+
+/* Форма «Відкласти» в картці */
+.saving-form {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.saving-form input {
+    flex: 1 1 80px;
+    min-width: 0;
+    margin: 0;
+    padding: 6px 10px;
+}
+
+.btn-small {
+    min-height: 0;
+    padding: 6px 12px;
+    font-size: var(--fs-sm);
+}
+
+.progress--aside {
+    margin-top: var(--space-1);
+    background-color: #ffffff;
+}
+
 /* Бейдж пріоритету: колір фону й тексту змінюється через data-priority */
 .badge {
     display: inline-block;
@@ -437,7 +514,8 @@ input:user-invalid {
 }
 
 .card--bought .card__bought,
-.card--bought .priority-select {
+.card--bought .priority-select,
+.card--bought .progress__label {
     color: #140d0a;
 }
 
@@ -536,13 +614,19 @@ footer p {
     }
 }
 
-/* Користувачам, що вимкнули анімації в системі, не рухаємо кнопку */
+/* Користувачам, що вимкнули анімації в системі, не рухаємо кнопку й
+   не анімуємо смугу прогресу (значення змінюється миттєво) */
 @media (prefers-reduced-motion: reduce) {
-    .btn-add {
+    .btn-add,
+    .progress__fill {
         transition: none;
     }
 
     .btn-add:hover {
         transform: none;
+    }
+
+    .goal-badge {
+        animation: none;
     }
 }

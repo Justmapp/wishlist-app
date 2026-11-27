@@ -1,5 +1,5 @@
 // ============================================================================
-// Список бажань (wishlist-app) — практикуми 10–11: Vue 3 і збереження даних
+// Список бажань (wishlist-app) — практикуми 10–12: Vue 3, збереження даних, анімація
 //
 // ВИБІР ФРЕЙМВОРКА: Vue 3 — його шаблони пишуться звичайним HTML (той самий
 // index.html, що й раніше), а глобальна збірка з CDN працює без Babel/JSX і
@@ -7,6 +7,7 @@
 //
 // Практикум 11: бажання зберігаються між перезавантаженнями — спочатку в localStorage,
 // потім в IndexedDB (див. storage.js).
+// Практикум 12: CSS-прогрес-бар «накопичено на купівлю» (ширина анімується через transition).
 //
 // Історія файлу: практикуми 6–9 (дані, ручний рендер через DOM, форма,
 // fetch) працювали на чистому JavaScript — їхня логіка тепер перенесена в
@@ -55,23 +56,32 @@ function todoToWish(todo) {
         priority: PRIORITIES[todo.id % PRIORITIES.length],
         url: '',
         purchased: todo.completed,
+        saved: 0,
         fromServer: true
     };
 }
 
-// --- Модель даних (практикум 11): {id, title, price, url, purchased} + priority ---
+// Відсоток накопичення (0–100) для ціни й накопиченої суми — єдина формула
+// і для прогрес-бара картки, і для загального прогрес-бара в aside.
+function progressPercent(saved, price) {
+    if (price <= 0) return 0;
+    return Math.min(100, Math.round((saved / price) * 100));
+}
+
+// --- Модель даних: {id, title, price, url, purchased} (практикум 11) + priority,
+//     saved — скільки вже накопичено на купівлю, грн (практикум 12) ---
 // Початковий список — показується при першому запуску, поки в сховищі нічого немає
 const DEFAULT_WISHES = [
-    { id: 1, title: 'Бездротові навушники', price: 3499, url: 'https://example.com/headphones', purchased: false, priority: 'високий' },
-    { id: 2, title: 'Настільна гра «Каркасон»', price: 1250, url: '', purchased: true, priority: 'середній' },
-    { id: 3, title: 'Рюкзак для подорожей', price: 2100, url: '', purchased: false, priority: 'середній' },
-    { id: 4, title: 'Електронна книга', price: 5200, url: 'https://example.com/ebook-reader', purchased: false, priority: 'високий' },
-    { id: 5, title: 'Набір фарб для акварелі', price: 640, url: '', purchased: false, priority: 'низький' },
-    { id: 6, title: 'Термочашка', price: 450, url: '', purchased: false, priority: 'низький' }
+    { id: 1, title: 'Бездротові навушники', price: 3499, url: 'https://example.com/headphones', purchased: false, priority: 'високий', saved: 1200 },
+    { id: 2, title: 'Настільна гра «Каркасон»', price: 1250, url: '', purchased: true, priority: 'середній', saved: 1250 },
+    { id: 3, title: 'Рюкзак для подорожей', price: 2100, url: '', purchased: false, priority: 'середній', saved: 700 },
+    { id: 4, title: 'Електронна книга', price: 5200, url: 'https://example.com/ebook-reader', purchased: false, priority: 'високий', saved: 5200 },
+    { id: 5, title: 'Набір фарб для акварелі', price: 640, url: '', purchased: false, priority: 'низький', saved: 160 },
+    { id: 6, title: 'Термочашка', price: 450, url: '', purchased: false, priority: 'низький', saved: 0 }
 ];
 
 // Приводить будь-який збережений запис до актуальної моделі: старі записи
-// (з практикумів 6–10) мали поле bought, але не мали url.
+// (з практикумів 6–10) мали поле bought, але не мали url і saved.
 function normalizeWish(raw) {
     return {
         id: raw.id,
@@ -79,7 +89,8 @@ function normalizeWish(raw) {
         price: Number(raw.price) || 0,
         url: raw.url || '',
         purchased: Boolean(raw.purchased ?? raw.bought),
-        priority: PRIORITIES.includes(raw.priority) ? raw.priority : 'середній'
+        priority: PRIORITIES.includes(raw.priority) ? raw.priority : 'середній',
+        saved: Math.max(0, Number(raw.saved) || 0)
     };
 }
 
@@ -89,15 +100,43 @@ function normalizeWish(raw) {
 // і не звертається до глобальних змінних: про дії повідомляє батькові через $emit.
 // ============================================================================
 const WishItem = {
-    props: ['itemId', 'name', 'price', 'priority', 'purchased', 'url'],
-    emits: ['toggle', 'change-priority', 'remove'],
+    props: ['itemId', 'name', 'price', 'priority', 'purchased', 'url', 'saved'],
+    emits: ['toggle', 'change-priority', 'remove', 'add-savings'],
     data() {
-        return { priorities: PRIORITIES };
+        return {
+            priorities: PRIORITIES,
+            displayPercent: 0,          // ширина смуги, що реально малюється (стартує з 0 → анімація появи)
+            amount: ''                  // сума з поля «Відкласти»
+        };
+    },
+    watch: {
+        // Змінилися дані (відклали гроші) → нова ширина → CSS-transition плавно її анімує
+        percent(value) {
+            this.displayPercent = value;
+        }
+    },
+    mounted() {
+        void this.$el.offsetWidth;      // примусово фіксуємо стан «0 %», щоб перший показ теж анімувався
+        this.displayPercent = this.percent;
+    },
+    methods: {
+        formatPrice,
+
+        // Подія add-savings(id, сума) → батьківський застосунок збільшує saved і зберігає запис
+        submitSaving() {
+            const value = Number(this.amount);
+            if (!(value > 0)) return;
+            this.$emit('add-savings', this.itemId, value);
+            this.amount = '';
+        }
     },
     computed: {
         // Похідні значення — обчислюються з props, окремо не зберігаються
         formattedPrice() {
             return formatPrice(this.price);
+        },
+        percent() {
+            return progressPercent(this.saved, this.price);
         },
         priorityText() {
             return `${this.priority[0].toUpperCase()}${this.priority.slice(1)} пріоритет`;
@@ -110,6 +149,20 @@ const WishItem = {
             <h3>{{ name }}</h3>
             <p class="card__price">{{ formattedPrice }}</p>
             <a v-if="url" class="card__link" :href="url" target="_blank" rel="noopener noreferrer">Відкрити в магазині</a>
+            <div class="progress" role="progressbar" :aria-label="'Накопичено на купівлю: ' + name"
+                 aria-valuemin="0" aria-valuemax="100" :aria-valuenow="percent">
+                <div class="progress__fill" :class="{ 'progress__fill--done': percent >= 100 }"
+                     :style="{ width: displayPercent + '%' }"></div>
+            </div>
+            <p class="progress__label">
+                Накопичено {{ formatPrice(saved) }} ({{ percent }}%)
+                <span v-if="percent >= 100" class="goal-badge">Мета досягнута!</span>
+            </p>
+            <form v-if="!purchased" class="saving-form" @submit.prevent="submitSaving">
+                <input type="number" min="1" step="1" inputmode="numeric" v-model="amount"
+                       :aria-label="'Скільки відкласти на: ' + name" placeholder="грн">
+                <button type="submit" class="btn-secondary btn-small">Відкласти</button>
+            </form>
             <div class="card__footer">
                 <span class="badge">{{ priorityText }}</span>
                 <select class="priority-select" :value="priority"
@@ -156,6 +209,16 @@ createApp({
         },
         remaining() {
             return calcTotalPrice(this.items.filter(item => !item.purchased));
+        },
+        // Загальний прогрес: скільки вже накопичено з вартості ще не придбаних речей
+        // (накопичене по одній речі не може перевищувати її ціну)
+        savedTotal() {
+            return this.items
+                .filter(item => !item.purchased)
+                .reduce((sum, item) => sum + Math.min(item.saved, item.price), 0);
+        },
+        overallPercent() {
+            return progressPercent(this.savedTotal, this.remaining);
         }
     },
 
@@ -213,6 +276,16 @@ createApp({
             }
         },
 
+        // Подія add-savings(id, сума) від WishItem: збільшує накопичене й зберігає в IndexedDB.
+        // Прогрес-бар сам анімується: змінюється saved → percent → ширина смуги (transition у CSS).
+        async addSavings(id, amount) {
+            const item = this.items.find(wish => wish.id === id);
+            if (item) {
+                item.saved = Math.round((item.saved + amount) * 100) / 100;
+                await this.saveItem(item);
+            }
+        },
+
         // Подія remove(id): видаляє бажання зі списку й зі сховища
         async removeWish(id) {
             const removed = this.items.find(wish => wish.id === id);
@@ -252,7 +325,9 @@ createApp({
             const ownIds = this.items.filter(item => !item.fromServer).map(item => item.id);
             const id = Math.max(0, ...ownIds) + 1;
 
-            const wish = { id, title, price, url: this.form.url, purchased: false, priority: this.form.priority };
+            const wish = {
+                id, title, price, url: this.form.url, purchased: false, priority: this.form.priority, saved: 0
+            };
             this.items.push(wish);
             this.form = { title: '', price: '', url: '', priority: 'середній' };   // очищення форми
             this.titleError = '';
